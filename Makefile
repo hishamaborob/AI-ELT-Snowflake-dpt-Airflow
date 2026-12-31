@@ -57,4 +57,4 @@ dag-test: ## Execute an end-to-end Airflow DAG test; override with AIRFLOW_TEST_
 validate: ## Run read-only raw-to-curated validation and drift checks.
 	$(COMPOSE) run --rm --entrypoint python $(DUCKDB_SERVICE) $(PROJECT_PATH)/scripts/validate_pipeline.py
 
-test: dag-test validate ## Execute the Airflow pipeline, then validate its warehouse outputs.
+test: dag-test validate ## Execute the Airflow pipeline, then independently validate its warehouse outputs.

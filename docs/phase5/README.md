@@ -19,6 +19,8 @@ Verify that the local ELT pipeline produced complete, internally consistent cura
 
 ## Commands
 
+The Airflow DAG runs this validation as its last task. `make test` also runs it a second time on its own.
+
 Use `make test` to run the full Airflow workflow and all validation checks, or `make validate` to validate the current warehouse state.
 
 Run the full orchestration first, then execute validation locally:

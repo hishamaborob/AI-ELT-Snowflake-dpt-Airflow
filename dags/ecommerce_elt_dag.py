@@ -26,6 +26,8 @@ with DAG(
     start_date=datetime(2026, 1, 1),
     schedule=None,
     catchup=False,
+    # Runs share the same raw files and DuckDB file, so they must not overlap.
+    max_active_runs=1,
     tags=["ecommerce", "elt", "duckdb", "dbt"],
 ) as dag:
     generate_and_upload_data = BashOperator(
@@ -57,4 +59,18 @@ with DAG(
         ),
     )
 
-    generate_and_upload_data >> ingest_to_duckdb >> run_dbt_transformations
+    validate_pipeline = BashOperator(
+        task_id="validate_pipeline",
+        bash_command=(
+            "set -euo pipefail\n"
+            f"python {SCRIPTS_DIRECTORY}/validate_pipeline.py "
+            f"--database-path {WAREHOUSE_PATH}"
+        ),
+    )
+
+    (
+        generate_and_upload_data
+        >> ingest_to_duckdb
+        >> run_dbt_transformations
+        >> validate_pipeline
+    )

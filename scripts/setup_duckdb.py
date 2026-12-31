@@ -13,10 +13,39 @@ from init_duckdb import DEFAULT_DATABASE_PATH, initialize_database
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RAW_DIRECTORY = PROJECT_ROOT / "data" / "raw"
 
+# Explicit types: values that do not fit fail the load instead of changing the schema.
+CUSTOMER_COLUMNS = {
+    "customer_id": "VARCHAR",
+    "first_name": "VARCHAR",
+    "last_name": "VARCHAR",
+    "email": "VARCHAR",
+    "phone": "VARCHAR",
+    "city": "VARCHAR",
+    "country": "VARCHAR",
+    "created_at": "TIMESTAMP",
+}
+ORDER_COLUMNS = {
+    "order_id": "VARCHAR",
+    "customer_id": "VARCHAR",
+    "order_timestamp": "TIMESTAMP",
+    "status": "VARCHAR",
+    "currency": "VARCHAR",
+    "order_total": "DECIMAL(18, 2)",
+    "items": (
+        "STRUCT(product_id VARCHAR, product_name VARCHAR, category VARCHAR, "
+        "quantity INTEGER, unit_price DECIMAL(18, 2), line_total DECIMAL(18, 2))[]"
+    ),
+}
+
 
 def sql_path(path: Path) -> str:
     """Return a single-quoted SQL literal for a filesystem path."""
     return "'" + str(path).replace("'", "''") + "'"
+
+
+def sql_columns(columns: dict[str, str]) -> str:
+    """Return a DuckDB struct literal mapping column names to types."""
+    return "{" + ", ".join(f"'{name}': '{data_type}'" for name, data_type in columns.items()) + "}"
 
 
 def load_raw_tables(database_path: Path, raw_directory: Path) -> None:
@@ -33,11 +62,13 @@ def load_raw_tables(database_path: Path, raw_directory: Path) -> None:
     with duckdb.connect(str(database_path)) as connection:
         connection.execute(
             f"CREATE OR REPLACE TABLE raw.RAW_CUSTOMERS AS "
-            f"SELECT * FROM read_csv_auto({sql_path(customers_path)}, header = true)"
+            f"SELECT * FROM read_csv({sql_path(customers_path)}, header = true, "
+            f"columns = {sql_columns(CUSTOMER_COLUMNS)})"
         )
         connection.execute(
             f"CREATE OR REPLACE TABLE raw.RAW_ORDERS AS "
-            f"SELECT * FROM read_json_auto({sql_path(orders_path)}, format = 'array')"
+            f"SELECT * FROM read_json({sql_path(orders_path)}, format = 'array', "
+            f"columns = {sql_columns(ORDER_COLUMNS)})"
         )
         customer_count = connection.execute("SELECT count(*) FROM raw.RAW_CUSTOMERS").fetchone()[0]
         order_count = connection.execute("SELECT count(*) FROM raw.RAW_ORDERS").fetchone()[0]

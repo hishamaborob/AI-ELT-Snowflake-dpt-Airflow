@@ -30,22 +30,23 @@ docker compose run --rm --entrypoint sh duckdb-init -c \
   'cd /opt/airflow/project/dbt && /opt/airflow/dbt-venv/bin/dbt build --profiles-dir . --select stg_orders'
 ```
 
-There is no linter or Python unit test suite. Testing means the dbt tests in `dbt/models/schema.yml` plus `scripts/validate_pipeline.py`.
+There is no linter or Python unit test suite. Testing means the dbt tests in `dbt/models/schema.yml` and `dbt/tests/` plus `scripts/validate_pipeline.py`.
 
 ## Architecture
 
 Data flow, with the file that owns each step:
 
 1. `scripts/extract_load.py` writes `data/raw/customers.csv` and `orders.json` (orders contain a nested `items` array).
-2. `scripts/setup_duckdb.py` replaces `raw.RAW_CUSTOMERS` and `raw.RAW_ORDERS`, with schemas inferred by `read_csv_auto` / `read_json_auto`. It reuses `init_duckdb.py`, which creates the `raw`, `staging` and `analytics` schemas.
+2. `scripts/setup_duckdb.py` replaces `raw.RAW_CUSTOMERS` and `raw.RAW_ORDERS`, with column types declared in `CUSTOMER_COLUMNS` / `ORDER_COLUMNS` (update these when source fields change). It reuses `init_duckdb.py`, which creates the `raw`, `staging` and `analytics` schemas.
 3. dbt builds the views `staging.stg_customers` and `staging.stg_orders`, then the table `analytics.fct_sales_performance`.
 4. `scripts/validate_pipeline.py` reconciles raw, staging and fact data.
 
-The pipeline is defined twice: in the Makefile (`pipeline`) and in `dags/ecommerce_elt_dag.py`, which shells out to the same scripts with `BashOperator`. Keep the two in sync. The DAG is manual-trigger only (`schedule=None`) and does not include validation.
+The pipeline is defined twice: in the Makefile (`pipeline`) and in `dags/ecommerce_elt_dag.py`, which shells out to the same scripts with `BashOperator`. Keep the two in sync. The DAG is manual-trigger only (`schedule=None`) with `max_active_runs=1`, and its last task runs validation (`make pipeline` does not; follow it with `make validate`).
 
 ### Things to know
 
 - **Two Python environments in one image.** Airflow, DuckDB, pandas and Faker are in the system Python (`requirements-airflow.txt`, under Airflow's constraints file). dbt is isolated in `/opt/airflow/dbt-venv` (`requirements-dbt.txt`); always call it by its full path. Run `make build` after changing either file. DuckDB is pinned in both and must stay the same version, because both environments open the same warehouse file.
+- **One shared image.** All services use `elt-local-airflow:latest`, which only `duckdb-init` builds; the others never pull or build it.
 - **Paths.** `dbt`, `scripts`, `data` and `warehouse` are bind-mounted under `/opt/airflow/project`, so edits there need no rebuild. `dags` is mounted at `/opt/airflow/dags`.
 - **The `duckdb-init` service** doubles as the one-off runner for the Makefile's non-Airflow targets, because its entrypoint override skips Airflow's metadata database check.
 - **DuckDB locking.** Only one process can hold the file for writing, so an open DuckDB client or a concurrent DAG run can make pipeline steps fail.
