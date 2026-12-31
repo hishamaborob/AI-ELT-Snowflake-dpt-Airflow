@@ -7,7 +7,7 @@ AIRFLOW_TEST_DATE ?= 2026-08-13
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build init-db bootstrap up down status logs generate ingest dbt-run dbt-test dbt-build transform pipeline dag-test validate test
+.PHONY: help build init-db bootstrap up down status logs generate ingest dbt-run dbt-test dbt-build transform pipeline dag-test validate unit-test test
 
 help: ## Show available commands.
 	@awk 'BEGIN {FS = ":.*##"}; /^[a-zA-Z0-9_-]+:.*##/ {printf "%-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -57,4 +57,7 @@ dag-test: ## Execute an end-to-end Airflow DAG test; override with AIRFLOW_TEST_
 validate: ## Run read-only raw-to-curated validation and drift checks.
 	$(COMPOSE) run --rm --entrypoint python $(DUCKDB_SERVICE) $(PROJECT_PATH)/scripts/validate_pipeline.py
 
-test: dag-test validate ## Execute the Airflow pipeline, then independently validate its warehouse outputs.
+unit-test: ## Run pytest on temporary data; select tests with PYTEST_ARGS="-k name".
+	$(COMPOSE) run --rm --entrypoint python $(DUCKDB_SERVICE) -m pytest -p no:cacheprovider $(PROJECT_PATH)/tests $(PYTEST_ARGS)
+
+test: unit-test dag-test validate ## Run pytest, execute the Airflow pipeline, then validate its warehouse outputs.

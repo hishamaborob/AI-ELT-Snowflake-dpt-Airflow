@@ -6,6 +6,8 @@ flowchart LR
     Staging["staging.stg_customers\nstaging.stg_orders"] --> Validator
     Fact["analytics.fct_sales_performance"] --> Validator
 
+    Tests["pytest\nbad data on temporary copies"] --> Validator
+
     Validator --> Counts["Volume + key checks"]
     Validator --> Coverage["Completed-order date coverage"]
     Validator --> Drift["Order totals + metric reconciliation"]

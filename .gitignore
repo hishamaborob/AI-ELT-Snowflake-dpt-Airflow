@@ -1,6 +1,9 @@
 # Local environment configuration
 .env
 
+# Editor settings
+.idea/
+
 # Python artifacts
 __pycache__/
 *.py[cod]

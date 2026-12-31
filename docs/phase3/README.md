@@ -43,4 +43,5 @@ docker compose run --rm --entrypoint python duckdb-init -c \
 
 - Sales metrics include only orders whose status is `completed`; processing and cancelled orders remain available in `staging.stg_orders` but do not contribute to revenue.
 - The generated source data uses USD only, but the fact table includes `currency` so the model stays valid if future input includes multiple currencies.
+- dbt runs with one thread, because the pinned DuckDB 1.1.3 can crash when several dbt threads share its connection.
 - Use `DUCKDB_PATH` to override the profile's relative default when executing dbt outside the `dbt/` directory.

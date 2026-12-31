@@ -55,7 +55,7 @@ Run these commands from the project root.
    make status
    ```
 
-5. Test one full orchestrated pipeline run. This executes the Airflow DAG, generates 50 customers and 100 orders, loads DuckDB, builds dbt models, runs dbt tests, then validates raw-to-curated metric reconciliation.
+5. Run the full test suite. This first runs the pytest suite on temporary data, then executes the Airflow DAG, generates 50 customers and 100 orders, loads DuckDB, builds dbt models, runs dbt tests, then validates raw-to-curated metric reconciliation.
 
    ```bash
    make test
@@ -79,6 +79,7 @@ Run these commands from the project root.
 ```bash
 make help       # List every command
 make logs       # Follow scheduler and webserver logs
+make unit-test  # Run only the pytest suite (never touches the warehouse)
 make dag-test   # Run only the Airflow DAG test
 make validate   # Run only the read-only warehouse checks
 ```
