@@ -6,6 +6,6 @@ flowchart LR
     Generate --> RawFiles["data/raw\ncustomers.csv + orders.json"]
     RawFiles --> Ingest["ingest_to_duckdb\nsetup_duckdb.py"]
     Ingest --> RawTables["DuckDB raw schema\nRAW_CUSTOMERS + RAW_ORDERS"]
-    RawTables --> Transform["run_dbt_transformations\ndbt run + dbt test"]
+    RawTables --> Transform["run_dbt_transformations\ndbt build: models + tests"]
     Transform --> Models["DuckDB staging + analytics schemas\nfct_sales_performance"]
 ```

@@ -7,7 +7,7 @@ AIRFLOW_TEST_DATE ?= 2026-08-13
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build init-db bootstrap up down status logs generate ingest dbt-run dbt-test transform pipeline dag-test validate test
+.PHONY: help build init-db bootstrap up down status logs generate ingest dbt-run dbt-test dbt-build transform pipeline dag-test validate test
 
 help: ## Show available commands.
 	@awk 'BEGIN {FS = ":.*##"}; /^[a-zA-Z0-9_-]+:.*##/ {printf "%-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -44,7 +44,10 @@ dbt-run: ## Build the staging and analytics dbt models.
 dbt-test: ## Run dbt data-quality tests.
 	$(COMPOSE) run --rm --entrypoint sh $(DUCKDB_SERVICE) -c 'cd $(PROJECT_PATH)/dbt && DUCKDB_PATH=$(PROJECT_PATH)/warehouse/ecommerce.duckdb $(DBT_COMMAND) test --profiles-dir .'
 
-transform: dbt-run dbt-test ## Build and test dbt transformations.
+dbt-build: ## Build and test models in order; a failed test skips downstream models.
+	$(COMPOSE) run --rm --entrypoint sh $(DUCKDB_SERVICE) -c 'cd $(PROJECT_PATH)/dbt && DUCKDB_PATH=$(PROJECT_PATH)/warehouse/ecommerce.duckdb $(DBT_COMMAND) build --profiles-dir .'
+
+transform: dbt-build ## Build and test dbt transformations.
 
 pipeline: generate ingest transform ## Run the full ELT pipeline without Airflow.
 

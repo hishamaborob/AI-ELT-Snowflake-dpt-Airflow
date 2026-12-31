@@ -14,7 +14,8 @@ Verify that the local ELT pipeline produced complete, internally consistent cura
 - Confirms `analytics.fct_sales_performance` has rows and no invalid date, revenue, order-count, or average-order-value values.
 - Confirms customer/order keys are populated and every completed raw-order date appears in the fact table.
 - Reconciles every raw order total against its flattened `staging.stg_orders` item totals.
-- Reconciles the fact table's completed-order count and revenue against the staged completed orders joined to valid customers.
+- Reconciles the fact table's completed-order count and revenue directly against the raw orders, so orders dropped during transformation are detected.
+- Prints `PASS` or `FAIL` for each check.
 
 ## Commands
 

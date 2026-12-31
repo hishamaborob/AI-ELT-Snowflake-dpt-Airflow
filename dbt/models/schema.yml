@@ -15,7 +15,12 @@ models:
       - name: order_id
         tests: [not_null]
       - name: customer_id
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
       - name: line_total
         tests: [not_null]
 
