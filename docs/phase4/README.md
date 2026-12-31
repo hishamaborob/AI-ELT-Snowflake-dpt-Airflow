@@ -25,9 +25,10 @@ docker compose up -d postgres airflow-webserver airflow-scheduler
 
 Open [http://localhost:8080](http://localhost:8080), sign in with the credentials in `.env`, find `ecommerce_elt_dag`, and select **Trigger DAG**.
 
-Alternatively, trigger and inspect it from the scheduler container:
+Alternatively, trigger and inspect it from the scheduler container. Airflow starts new DAGs paused, and a run of a paused DAG stays `queued`, so unpause it first:
 
 ```bash
+docker compose exec airflow-scheduler airflow dags unpause ecommerce_elt_dag
 docker compose exec airflow-scheduler airflow dags trigger ecommerce_elt_dag
 docker compose exec airflow-scheduler airflow dags list-runs --dag-id ecommerce_elt_dag
 ```

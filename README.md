@@ -2,8 +2,11 @@
 
 A fully local learning project using Apache Airflow, PostgreSQL metadata storage, DuckDB, dbt-duckdb, and synthetic e-commerce data. Docker Compose runs the orchestration stack; DuckDB remains a file in `warehouse/ecommerce.duckdb`.
 
+> **No Snowflake account needed.** This project does not connect to Snowflake. DuckDB takes its place as a local warehouse, because running Snowflake's dependencies locally was complicated. The ELT ideas carry over, but the SQL is DuckDB's.
+
 ## Prerequisites
 
+- Git
 - Docker Desktop (or Docker Engine) with Docker Compose v2
 - GNU Make or the system `make` command
 
@@ -29,33 +32,38 @@ The final report is `analytics.fct_sales_performance`, which shows daily complet
 
 ## Full lifecycle
 
-Run these commands from the project root.
+1. Clone the repository. Run every later command from this folder.
 
-1. Create the local development settings. The default Airflow credentials are `airflow` / `airflow`. On Linux, update `AIRFLOW_UID` in `.env` to the result of `id -u`.
+   ```bash
+   git clone https://github.com/hishamaborob/local-elt-airflow-duckdb-dbt.git
+   cd local-elt-airflow-duckdb-dbt
+   ```
+
+2. Create the local development settings. The default Airflow credentials are `airflow` / `airflow`. On Linux, update `AIRFLOW_UID` in `.env` to the result of `id -u`.
 
    ```bash
    cp .env.example .env
    ```
 
-2. Build the Airflow image and initialize the local DuckDB warehouse.
+3. Build the Airflow image and initialize the local DuckDB warehouse.
 
    ```bash
    make bootstrap
    ```
 
-3. Start PostgreSQL, the Airflow Webserver, and the Airflow Scheduler.
+4. Start PostgreSQL, the Airflow Webserver, and the Airflow Scheduler.
 
    ```bash
    make up
    ```
 
-4. Confirm the services are running, then open [http://localhost:8080](http://localhost:8080). Sign in with the credentials from `.env`.
+5. Confirm the services are running, then open [http://localhost:8080](http://localhost:8080). Sign in with the credentials from `.env`.
 
    ```bash
    make status
    ```
 
-5. Run the full test suite. This first runs the pytest suite on temporary data, then executes the Airflow DAG, generates 50 customers and 100 orders, loads DuckDB, builds dbt models, runs dbt tests, then validates raw-to-curated metric reconciliation.
+6. Run the full test suite. This first runs the pytest suite on temporary data, then executes the Airflow DAG, generates 50 customers and 100 orders, loads DuckDB, builds dbt models, runs dbt tests, then validates raw-to-curated metric reconciliation.
 
    ```bash
    make test
@@ -68,7 +76,7 @@ Run these commands from the project root.
    make validate
    ```
 
-6. Stop the containers when finished. This preserves the PostgreSQL Docker volume and the local DuckDB/data files for the next run.
+7. Stop the containers when finished. This preserves the PostgreSQL Docker volume and the local DuckDB/data files for the next run.
 
    ```bash
    make down
@@ -87,3 +95,7 @@ make validate   # Run only the read-only warehouse checks
 See [the phase guides](docs/) for the implementation details and architecture diagrams for each phase.
 
 For a plain-language explanation of the design choices, see [ELT, DuckDB, Snowflake, and dbt Explained](docs/elt-concepts.md).
+
+## License
+
+[MIT](LICENSE)
