@@ -7,7 +7,7 @@ Run Apache Airflow locally with Docker Compose, backed by PostgreSQL metadata st
 ## Files created
 
 - `docker-compose.yml` defines PostgreSQL, the one-time Airflow initializer, Airflow Webserver, and Airflow Scheduler.
-- `Dockerfile` builds an Airflow 2.10.5/Python 3.11 image with the project data dependencies.
+- `Dockerfile` builds one image, `elt-local-airflow`, shared by every Airflow service. It is an Airflow 2.10.5/Python 3.11 image with the project data dependencies.
 - `requirements.txt` lists all project packages; `requirements-airflow.txt` and `requirements-dbt.txt` split them into compatible Docker installation environments.
 - `scripts/init_duckdb.py` creates `warehouse/ecommerce.duckdb` and its `raw`, `staging`, and `analytics` schemas.
 - `.env.example` documents local-only Airflow defaults; `.gitignore` excludes generated runtime data.
@@ -69,5 +69,5 @@ For the common Docker workflow, run `make help` to see the project command short
 
 - `LocalExecutor` is suitable for this single-machine learning project.
 - The mounted repository directories are the shared contract for later scripts, dbt models, DAGs, logs, and the local DuckDB file.
-- The development credentials are intentionally not production-safe.
+- The development credentials are intentionally not production-safe, so the web UI is reachable only from this machine (`127.0.0.1`).
 - dbt is intentionally installed in `/opt/airflow/dbt-venv`; the Phase 4 DAG will invoke `/opt/airflow/dbt-venv/bin/dbt`.

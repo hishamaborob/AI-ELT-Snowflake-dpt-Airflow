@@ -5,8 +5,8 @@ flowchart LR
     Generator["extract_load.py\nFaker + seeded random"] --> Customers["data/raw/customers.csv\n50 profiles"]
     Generator --> Orders["data/raw/orders.json\n100 orders + nested items"]
 
-    Customers --> Loader["setup_duckdb.py\nread_csv_auto"]
-    Orders --> Loader["setup_duckdb.py\nread_json_auto"]
+    Customers --> Loader["setup_duckdb.py\nread_csv + typed columns"]
+    Orders --> Loader["setup_duckdb.py\nread_json + typed columns"]
 
     Loader --> Warehouse["warehouse/ecommerce.duckdb"]
     Warehouse --> RawCustomers["raw.RAW_CUSTOMERS"]

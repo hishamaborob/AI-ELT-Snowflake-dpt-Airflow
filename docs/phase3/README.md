@@ -12,6 +12,7 @@ Transform the Phase 2 DuckDB raw tables into typed staging views and a daily sal
 - `dbt/models/stg_orders.sql` flattens each nested order item into an order-line row.
 - `dbt/models/fct_sales_performance.sql` creates `analytics.fct_sales_performance`, with daily completed-order revenue, order count, and average order value.
 - `dbt/macros/generate_schema_name.sql` ensures configured schemas remain exactly `staging` and `analytics`, rather than receiving dbt's default target-schema prefix.
+- `dbt/models/schema.yml` and `dbt/tests/` define data tests, including known customers, accepted order statuses, unique order lines, and one report row per date and currency.
 
 ## Commands
 

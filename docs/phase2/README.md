@@ -7,7 +7,7 @@ Generate deterministic local e-commerce source data and ingest it into the DuckD
 ## Files created
 
 - `scripts/extract_load.py` creates 50 customer profiles in `data/raw/customers.csv` and 100 orders with nested line items in `data/raw/orders.json`.
-- `scripts/setup_duckdb.py` initializes the warehouse if necessary, replaces `raw.RAW_CUSTOMERS` and `raw.RAW_ORDERS`, and loads the CSV/JSON files with DuckDB file readers.
+- `scripts/setup_duckdb.py` initializes the warehouse if necessary, replaces `raw.RAW_CUSTOMERS` and `raw.RAW_ORDERS`, and loads the CSV/JSON files with DuckDB file readers and explicit column types.
 
 ## Commands
 
@@ -38,3 +38,4 @@ docker compose run --rm --entrypoint python duckdb-init -c "import duckdb; c = d
 - Generation uses a fixed seed so the example is repeatable; rerunning it replaces the two source files with the same logical dataset.
 - Ingestion uses `CREATE OR REPLACE TABLE`, so rerunning it refreshes the raw tables instead of accumulating duplicate records.
 - `raw.RAW_ORDERS.items` is a nested list of item structures. Phase 3 will flatten it for analytics models.
+- Raw column types are declared in `setup_duckdb.py`. A value that does not fit its type fails the load and leaves the previous raw table in place. New source columns must be added there.
