@@ -53,9 +53,7 @@ with DAG(
             "set -euo pipefail\n"
             f"cd {DBT_DIRECTORY}\n"
             f"DUCKDB_PATH={WAREHOUSE_PATH} "
-            "/opt/airflow/dbt-venv/bin/dbt run --profiles-dir .\n"
-            f"DUCKDB_PATH={WAREHOUSE_PATH} "
-            "/opt/airflow/dbt-venv/bin/dbt test --profiles-dir ."
+            "/opt/airflow/dbt-venv/bin/dbt build --profiles-dir ."
         ),
     )
 

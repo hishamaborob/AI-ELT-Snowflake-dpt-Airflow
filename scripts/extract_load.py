@@ -18,6 +18,8 @@ DEFAULT_RAW_DIRECTORY = PROJECT_ROOT / "data" / "raw"
 CUSTOMER_COUNT = 50
 ORDER_COUNT = 100
 RANDOM_SEED = 20260813
+# Fixed reference time, so reruns produce identical files on any day.
+REFERENCE_TIMESTAMP = datetime(2026, 8, 13, 12, 0, tzinfo=UTC)
 
 PRODUCTS = (
     ("SKU-1001", "Wireless Mouse", "electronics", Decimal("24.99")),
@@ -36,6 +38,8 @@ def money(value: Decimal) -> Decimal:
 
 
 def generate_customers(fake: Faker) -> list[dict[str, str]]:
+    # Faker shifts timezone-aware bounds by the machine's local offset, so pass naive UTC.
+    reference = REFERENCE_TIMESTAMP.replace(tzinfo=None)
     customers: list[dict[str, str]] = []
     for customer_number in range(1, CUSTOMER_COUNT + 1):
         customers.append(
@@ -48,7 +52,9 @@ def generate_customers(fake: Faker) -> list[dict[str, str]]:
                 "city": fake.city(),
                 "country": fake.country_code(),
                 "created_at": fake.date_time_between(
-                    start_date="-2y", end_date="-30d", tzinfo=UTC
+                    start_date=reference - timedelta(days=730),
+                    end_date=reference - timedelta(days=30),
+                    tzinfo=UTC,
                 ).isoformat(),
             }
         )
@@ -56,7 +62,6 @@ def generate_customers(fake: Faker) -> list[dict[str, str]]:
 
 
 def generate_orders(customers: list[dict[str, str]], rng: random.Random) -> list[dict[str, object]]:
-    end_timestamp = datetime(2026, 8, 13, 12, 0, tzinfo=UTC)
     orders: list[dict[str, object]] = []
     for order_number in range(1, ORDER_COUNT + 1):
         items: list[dict[str, object]] = []
@@ -79,7 +84,7 @@ def generate_orders(customers: list[dict[str, str]], rng: random.Random) -> list
                 "order_id": f"ORD-{order_number:05d}",
                 "customer_id": rng.choice(customers)["customer_id"],
                 "order_timestamp": (
-                    end_timestamp - timedelta(days=rng.randint(0, 89), minutes=rng.randint(0, 1439))
+                    REFERENCE_TIMESTAMP - timedelta(days=rng.randint(0, 89), minutes=rng.randint(0, 1439))
                 ).isoformat(),
                 "status": rng.choices(("completed", "processing", "cancelled"), weights=(85, 10, 5))[0],
                 "currency": "USD",

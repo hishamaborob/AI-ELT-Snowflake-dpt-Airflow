@@ -1,2 +1,5 @@
 # Installed in /opt/airflow/dbt-venv inside the Docker image.
+dbt-core==1.12.2
 dbt-duckdb==1.9.1
+# Keep in sync with requirements-airflow.txt: both environments open the same warehouse file.
+duckdb==1.1.3

@@ -17,10 +17,15 @@ class CheckResult:
     name: str
     actual: object
     expected: str
+    passed: bool
 
 
 def scalar(connection: duckdb.DuckDBPyConnection, query: str) -> object:
     return connection.execute(query).fetchone()[0]
+
+
+def money(value: object) -> Decimal:
+    return Decimal(str(value)).quantize(Decimal("0.01"))
 
 
 def validate(database_path: Path) -> list[CheckResult]:
@@ -84,14 +89,10 @@ def validate(database_path: Path) -> list[CheckResult]:
                OR abs(cast(raw_orders.order_total AS decimal(18, 2)) - order_lines.line_total) > 0.01
             """,
         )
+        # Expected values come from raw data, not staging, so rows lost in dbt are detected.
         expected_completed_orders = scalar(
             connection,
-            """
-            SELECT count(DISTINCT orders.order_id)
-            FROM staging.stg_orders AS orders
-            INNER JOIN staging.stg_customers AS customers USING (customer_id)
-            WHERE orders.order_status = 'completed'
-            """,
+            "SELECT count(*) FROM raw.RAW_ORDERS WHERE status = 'completed'",
         )
         actual_completed_orders = scalar(
             connection,
@@ -100,14 +101,9 @@ def validate(database_path: Path) -> list[CheckResult]:
         expected_revenue = scalar(
             connection,
             """
-            WITH orders_at_order_grain AS (
-                SELECT orders.order_id, sum(orders.line_total) AS order_revenue
-                FROM staging.stg_orders AS orders
-                INNER JOIN staging.stg_customers AS customers USING (customer_id)
-                WHERE orders.order_status = 'completed'
-                GROUP BY orders.order_id
-            )
-            SELECT coalesce(sum(order_revenue), 0) FROM orders_at_order_grain
+            SELECT coalesce(sum(cast(order_total AS decimal(18, 2))), 0)
+            FROM raw.RAW_ORDERS
+            WHERE status = 'completed'
             """,
         )
         actual_revenue = scalar(
@@ -115,43 +111,29 @@ def validate(database_path: Path) -> list[CheckResult]:
             "SELECT coalesce(sum(total_revenue), 0) FROM analytics.fct_sales_performance",
         )
 
+    expected_revenue = money(expected_revenue)
+    actual_revenue = money(actual_revenue)
+
+    def equals(name: str, actual: object, expected: object, unit: str = "") -> CheckResult:
+        return CheckResult(name, actual, f"{expected} {unit}".strip(), actual == expected)
+
     checks = [
-        CheckResult("raw customer count", raw_customers, "50"),
-        CheckResult("raw order count", raw_orders, "100"),
-        CheckResult("fact table has rows", fact_rows, "> 0"),
-        CheckResult("raw customer IDs are populated", null_customer_ids, "0 missing"),
-        CheckResult("raw order keys are populated", null_order_keys, "0 missing"),
-        CheckResult("fact metrics are valid", invalid_fact_metrics, "0 invalid"),
-        CheckResult("completed-order date coverage", date_coverage_gaps, "0 missing dates"),
-        CheckResult("order item totals match raw order totals", item_total_drift, "0 mismatches"),
-        CheckResult("completed order count reconciliation", actual_completed_orders, str(expected_completed_orders)),
-        CheckResult(
-            "completed revenue reconciliation",
-            Decimal(str(actual_revenue)).quantize(Decimal("0.01")),
-            str(Decimal(str(expected_revenue)).quantize(Decimal("0.01"))),
-        ),
+        equals("raw customer count", raw_customers, 50),
+        equals("raw order count", raw_orders, 100),
+        CheckResult("fact table has rows", fact_rows, "> 0", fact_rows > 0),
+        equals("raw customer IDs are populated", null_customer_ids, 0, "missing"),
+        equals("raw order keys are populated", null_order_keys, 0, "missing"),
+        equals("fact metrics are valid", invalid_fact_metrics, 0, "invalid"),
+        equals("completed-order date coverage", date_coverage_gaps, 0, "missing dates"),
+        equals("order item totals match raw order totals", item_total_drift, 0, "mismatches"),
+        equals("completed order count reconciliation", actual_completed_orders, expected_completed_orders),
+        equals("completed revenue reconciliation", actual_revenue, expected_revenue),
     ]
 
-    failures = [
-        check
-        for check in checks
-        if (
-            (check.name == "raw customer count" and check.actual != 50)
-            or (check.name == "raw order count" and check.actual != 100)
-            or (check.name == "fact table has rows" and check.actual <= 0)
-            or (check.name in {
-                "raw customer IDs are populated",
-                "raw order keys are populated",
-                "fact metrics are valid",
-                "completed-order date coverage",
-                "order item totals match raw order totals",
-            } and check.actual != 0)
-            or (check.name == "completed order count reconciliation" and check.actual != expected_completed_orders)
-            or (check.name == "completed revenue reconciliation" and Decimal(str(actual_revenue)).quantize(Decimal("0.01")) != Decimal(str(expected_revenue)).quantize(Decimal("0.01")))
-        )
-    ]
     for check in checks:
-        print(f"PASS: {check.name}: {check.actual} (expected {check.expected})")
+        status = "PASS" if check.passed else "FAIL"
+        print(f"{status}: {check.name}: {check.actual} (expected {check.expected})")
+    failures = [check for check in checks if not check.passed]
     if failures:
         details = "; ".join(f"{check.name}={check.actual} (expected {check.expected})" for check in failures)
         raise AssertionError(f"Pipeline validation failed: {details}")

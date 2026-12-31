@@ -2,7 +2,7 @@
 
 ## Goal
 
-Orchestrate the full local ELT workflow with one manually triggered Airflow DAG. Each run regenerates the source files, replaces the DuckDB raw tables, executes dbt models, and runs dbt data-quality tests.
+Orchestrate the full local ELT workflow with one manually triggered Airflow DAG. Each run regenerates the source files, replaces the DuckDB raw tables, then builds and tests the dbt models with `dbt build`.
 
 ## Files created
 
@@ -12,7 +12,7 @@ Orchestrate the full local ELT workflow with one manually triggered Airflow DAG.
 
 1. `generate_and_upload_data` runs `scripts/extract_load.py` and writes `customers.csv` and `orders.json` to `data/raw/`.
 2. `ingest_to_duckdb` runs `scripts/setup_duckdb.py` and replaces `raw.RAW_CUSTOMERS` and `raw.RAW_ORDERS` in `warehouse/ecommerce.duckdb`.
-3. `run_dbt_transformations` runs dbt and its tests from the isolated `/opt/airflow/dbt-venv` environment, producing the staging models and `analytics.fct_sales_performance`.
+3. `run_dbt_transformations` runs `dbt build` (models and tests together) from the isolated `/opt/airflow/dbt-venv` environment, producing the staging models and `analytics.fct_sales_performance`.
 
 ## Commands
 
@@ -37,4 +37,4 @@ The DAG is intentionally unscheduled (`schedule=None`) so it only runs when manu
 
 - The Docker Compose mounts from Phase 1 make `/opt/airflow/project/{scripts,data,warehouse,dbt}` available to both Airflow services.
 - The DAG regenerates deterministic sample data on every run, then uses idempotent `CREATE OR REPLACE` ingestion and dbt builds.
-- A failed dbt test fails the final Airflow task, leaving the previous fact table available for inspection.
+- A failed staging test fails the final Airflow task and skips the fact table, so the previous report is kept. Tests on the fact table itself run after it is rebuilt.

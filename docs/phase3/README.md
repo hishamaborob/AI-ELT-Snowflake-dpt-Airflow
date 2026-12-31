@@ -19,16 +19,17 @@ First complete Phase 2 so the `raw` tables exist. Then run dbt locally from the 
 
 ```bash
 cd dbt
-dbt run --profiles-dir .
-dbt test --profiles-dir .
+dbt build --profiles-dir .
 ```
 
 From the Docker image, use dbt's isolated virtual environment and the container warehouse path:
 
 ```bash
 docker compose run --rm --entrypoint sh duckdb-init -c \
-  "cd /opt/airflow/project/dbt && DUCKDB_PATH=/opt/airflow/project/warehouse/ecommerce.duckdb /opt/airflow/dbt-venv/bin/dbt run --profiles-dir ."
+  "cd /opt/airflow/project/dbt && DUCKDB_PATH=/opt/airflow/project/warehouse/ecommerce.duckdb /opt/airflow/dbt-venv/bin/dbt build --profiles-dir ."
 ```
+
+`dbt build` runs each model's tests before building the models that depend on it. If a staging test fails, the fact table is skipped. One of these tests checks that every order belongs to a known customer.
 
 Query the final fact table:
 
