@@ -17,7 +17,8 @@ make up / make down    # Airflow UI at http://localhost:8080 (airflow/airflow)
 
 make pipeline          # generate → ingest → dbt build, without Airflow
 make validate          # read-only warehouse checks (needs a completed pipeline run)
-make test              # end-to-end: Airflow DAG test, then validate
+make unit-test         # pytest on temporary data; one test: PYTEST_ARGS="-k duplicate_report_row"
+make test              # everything: pytest, Airflow DAG test, then validate
 make dag-test AIRFLOW_TEST_DATE=YYYY-MM-DD
 ```
 
@@ -30,7 +31,7 @@ docker compose run --rm --entrypoint sh duckdb-init -c \
   'cd /opt/airflow/project/dbt && /opt/airflow/dbt-venv/bin/dbt build --profiles-dir . --select stg_orders'
 ```
 
-There is no linter or Python unit test suite. Testing means the dbt tests in `dbt/models/schema.yml` and `dbt/tests/` plus `scripts/validate_pipeline.py`.
+There is no linter. Data checks live in `dbt/models/schema.yml`, `dbt/tests/` and `scripts/validate_pipeline.py`. The pytest suite in `tests/` breaks temporary copies of the data to prove those checks work, so a new check should come with a bad-data test. It needs the container (Airflow and the dbt venv).
 
 ## Architecture
 
@@ -45,9 +46,10 @@ The pipeline is defined twice: in the Makefile (`pipeline`) and in `dags/ecommer
 
 ### Things to know
 
-- **Two Python environments in one image.** Airflow, DuckDB, pandas and Faker are in the system Python (`requirements-airflow.txt`, under Airflow's constraints file). dbt is isolated in `/opt/airflow/dbt-venv` (`requirements-dbt.txt`); always call it by its full path. Run `make build` after changing either file. DuckDB is pinned in both and must stay the same version, because both environments open the same warehouse file.
+- **Two Python environments in one image.** Airflow, DuckDB, Faker and pytest are in the system Python (`requirements-airflow.txt`, under Airflow's constraints file). dbt is isolated in `/opt/airflow/dbt-venv` (`requirements-dbt.txt`); always call it by its full path. Run `make build` after changing either file. DuckDB is pinned in both and must stay the same version, because both environments open the same warehouse file.
+- **Keep dbt at `threads: 1`.** With the pinned DuckDB 1.1.3, `threads: 4` crashed about 1 in 9 `dbt build` runs (`PyEval_SaveThread` fatal error). Retest before raising it or changing the version.
 - **One shared image.** All services use `elt-local-airflow:latest`, which only `duckdb-init` builds; the others never pull or build it.
-- **Paths.** `dbt`, `scripts`, `data` and `warehouse` are bind-mounted under `/opt/airflow/project`, so edits there need no rebuild. `dags` is mounted at `/opt/airflow/dags`.
+- **Paths.** `dbt`, `scripts`, `tests`, `data` and `warehouse` are bind-mounted under `/opt/airflow/project`, so edits there need no rebuild. `dags` is mounted at `/opt/airflow/dags`.
 - **The `duckdb-init` service** doubles as the one-off runner for the Makefile's non-Airflow targets, because its entrypoint override skips Airflow's metadata database check.
 - **DuckDB locking.** Only one process can hold the file for writing, so an open DuckDB client or a concurrent DAG run can make pipeline steps fail.
 - **`dbt build`, not `run` then `test`.** The pipeline uses `build` so that a failed staging test skips the fact table and keeps the previous report.

@@ -7,6 +7,7 @@ Verify that the local ELT pipeline produced complete, internally consistent cura
 ## Files created
 
 - `scripts/validate_pipeline.py` queries the local DuckDB warehouse and asserts source counts, curated data quality, date coverage, and raw-to-curated reconciliations.
+- `tests/` holds a pytest suite that feeds bad data to temporary copies of the pipeline and confirms the checks catch it.
 
 ## Validation coverage
 
@@ -21,7 +22,7 @@ Verify that the local ELT pipeline produced complete, internally consistent cura
 
 The Airflow DAG runs this validation as its last task. `make test` also runs it a second time on its own.
 
-Use `make test` to run the full Airflow workflow and all validation checks, or `make validate` to validate the current warehouse state.
+Use `make unit-test` to run only the pytest suite, `make test` to run pytest, the full Airflow workflow and all validation checks, or `make validate` to validate the current warehouse state.
 
 Run the full orchestration first, then execute validation locally:
 
