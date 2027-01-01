@@ -2,6 +2,8 @@
 
 A fully local learning project using Apache Airflow, PostgreSQL metadata storage, DuckDB, dbt-duckdb, and synthetic e-commerce data. Docker Compose runs the orchestration stack; DuckDB remains a file in `warehouse/ecommerce.duckdb`.
 
+**Read the article:** [Learn ELT on Your Laptop: Airflow, DuckDB and dbt Without a Cloud Account](https://medium.com/@hisham.aborob/learn-elt-on-your-laptop-airflow-duckdb-and-dbt-without-a-cloud-account-eda50d85d98c) explains this project step by step for beginners.
+
 > **No Snowflake account needed.** This project does not connect to Snowflake. DuckDB takes its place as a local warehouse, because running Snowflake's dependencies locally was complicated. The ELT ideas carry over, but the SQL is DuckDB's.
 
 ## Prerequisites
